@@ -43,6 +43,22 @@ test('Nie erreichbare Adresse und abgeschaltete Prüfung lösen keinen Alarm aus
   assert.deepEqual(titles(), []);
 });
 
+test('Nach einem Neustart darf ein Dienst erst hochfahren, bleibt er stumm, zählt es als Ausfall', async () => {
+  l = await lab([apps()], { probeMs: 600 });
+  const name = 'immich-server-1';
+  await until(() => l.item(name).probe?.status === 'ok', 'erste Antwort');
+  const seen = new Set<string>();
+  const watch = setInterval(() => seen.add(l.item(name).state), 5);
+  const restart = async () => { fail(name); await until(() => l.item(name).state === 'exited', 'gestoppt'); l.world.find(name).web = false; fix(name); await until(() => l.item(name).state === 'starting', 'fährt hoch'); };
+  await restart();
+  l.world.find(name).web = true;
+  await until(() => l.item(name).status === 'ok', 'bereit');
+  assert.ok(!seen.has('no-response'), 'kein falscher Ausfall');
+  await restart();
+  await until(() => l.item(name).state === 'no-response', 'bleibt stumm');
+  clearInterval(watch);
+});
+
 test('Gestoppter Container zählt als gestoppt, nicht als stumme Weboberfläche', async () => {
   l = await lab([apps()]);
   await until(() => l.item('monitoring-grafana-1').probe?.status === 'ok', 'erste Antwort');

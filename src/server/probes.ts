@@ -5,8 +5,10 @@ import { HostError, probeUrl, toHostError } from './http.ts';
 const CONCURRENCY = 8;
 /** Nach einem Fehlschlag schneller nachsehen, damit ein einzelner Aussetzer schnell erledigt ist. */
 const RETRY_MS = 15_000;
+/** Gerade gestartete Dienste brauchen oft einen Moment, bis sie antworten. */
+const STARTUP_RETRY_MS = 3_000;
 
-interface Target { url: string; view: ProbeView; nextAt: number; running: boolean }
+interface Target { url: string; view: ProbeView; nextAt: number; running: boolean; since: number }
 
 /** Ruft regelmäßig die Links der Dienste auf. */
 export class Prober {
@@ -33,7 +35,7 @@ export class Prober {
     for (const [key, url] of wanted) {
       if (this.#targets.get(key)?.url === url) continue;
       this.#targets.set(key, {
-        url, nextAt: 0, running: false, view: { status: 'pending', at: null, ms: null, detail: null, everOk: this.#known.get(key) === url },
+        url, nextAt: 0, running: false, since: Date.now(), view: { status: 'pending', at: null, ms: null, detail: null, everOk: this.#known.get(key) === url },
       });
     }
     this.run();
@@ -67,7 +69,14 @@ export class Prober {
     }
     // Inzwischen entfernt, angehalten oder mit neuer Adresse
     if (this.#targets.get(key) !== target) return;
-    const before = target.view.status;
+    const before = target.view;
+    // Anlaufzeit: Wer früher geantwortet hat, darf nach dem Start ein Prüfintervall lang schweigen.
+    if (!ok && before.status === 'pending' && before.everOk && Date.now() - target.since < this.#intervalMs) {
+      target.view = { ...before, detail };
+      target.nextAt = Date.now() + Math.min(STARTUP_RETRY_MS, this.#intervalMs / 2);
+      if (before.detail === null) this.onChange();
+      return;
+    }
     target.view = {
       status: ok ? 'ok' : 'fail', at: Date.now(), ms: ok ? Math.round(performance.now() - started) : null, detail, everOk: target.view.everOk || ok,
     };
@@ -76,7 +85,7 @@ export class Prober {
       this.#known.set(key, target.url);
       this.#db.prepare('INSERT INTO probe_ok (key, url) VALUES (?,?) ON CONFLICT (key) DO UPDATE SET url = excluded.url').run(key, target.url);
     }
-    if (before !== target.view.status) this.onChange();
+    if (before.status !== target.view.status) this.onChange();
   }
 
   forget(matches: (key: string) => boolean): void {

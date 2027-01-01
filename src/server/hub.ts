@@ -310,6 +310,8 @@ export class Hub {
   #live(rt: Runtime, item: RawItem): { status: ItemStatus; state: string } {
     if (rt.status !== 'ok') return { status: 'unknown', state: item.state };
     const probe = item.status === 'ok' ? this.#prober.get(item.key) : null;
+    // Gerade gestartet und noch stumm: weder Ausfall noch Entwarnung
+    if (probe?.status === 'pending' && probe.detail !== null) return { status: 'starting', state: 'starting' };
     return probe?.status === 'fail' && probe.everOk ? { status: 'down', state: 'no-response' } : { status: item.status, state: item.state };
   }
 

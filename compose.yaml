@@ -1,7 +1,6 @@
 services:
   dashboard:
-    build: .
-    image: homelab-zentrale
+    image: ghcr.io/crocofied/homelabdashboard:latest
     container_name: homelab-zentrale
     restart: unless-stopped
     ports:

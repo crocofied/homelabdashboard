@@ -88,7 +88,7 @@ export interface ProbeView {
   status: 'pending' | 'ok' | 'fail';
   at: number | null;
   ms: number | null;
-  /** HTTP-Status oder Fehlertext */
+  /** HTTP-Status oder Fehlertext. Bei pending gesetzt, solange ein gestarteter Dienst noch nicht antwortet. */
   detail: string | null;
   /** Hat diese Adresse schon einmal geantwortet? Nur dann gilt Schweigen als Ausfall. */
   everOk: boolean;
