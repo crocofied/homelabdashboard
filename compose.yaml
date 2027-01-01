@@ -1,0 +1,27 @@
+services:
+  dashboard:
+    build: .
+    image: homelab-zentrale
+    container_name: homelab-zentrale
+    restart: unless-stopped
+    ports:
+      - "${TAILSCALE_IP:?Bitte TAILSCALE_IP in .env eintragen}:${PORT:-8080}:8080"
+    environment:
+      # Das Dashboard startet nicht, wenn hier 0.0.0.0 steht.
+      BIND_IP: ${TAILSCALE_IP}
+      SECRET_KEY: ${SECRET_KEY:?Bitte SECRET_KEY in .env eintragen}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - daten:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "3" }
+
+volumes:
+  daten:
+    name: homelab-zentrale-daten

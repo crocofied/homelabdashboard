@@ -1,0 +1,17 @@
+# Demo mit simulierten Hosts: docker compose -f compose.demo.yaml up --build
+# Nur auf diesem Rechner erreichbar: http://localhost:8080
+services:
+  demo:
+    build: .
+    image: homelab-zentrale
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    environment:
+      DEMO: "1"
+      TZ: ${TZ:-Europe/Berlin}
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /data:uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

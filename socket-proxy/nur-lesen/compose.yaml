@@ -1,0 +1,29 @@
+# Socket-Proxy NUR LESEN: Das Dashboard sieht Containerliste und Auslastung, kann aber nichts schalten.
+# Freigegeben sind ausschließlich drei Adressen. Details, Umgebungsvariablen, Logs und Dateien der Container bleiben gesperrt.
+services:
+  socket-proxy:
+    image: wollomatic/socket-proxy:1
+    container_name: socket-proxy
+    restart: unless-stopped
+    user: "65534:${DOCKER_GID:?Bitte DOCKER_GID in .env eintragen}"
+    ports:
+      - "${TAILSCALE_IP:?Bitte TAILSCALE_IP in .env eintragen}:2375:2375"
+    command:
+      - "-loglevel=info"
+      - "-listenip=0.0.0.0" # nur innerhalb des Containers; nach außen gilt die Zeile unter "ports"
+      - "-allowfrom=${ALLOWED_CLIENTS:?Bitte ALLOWED_CLIENTS in .env eintragen}"
+      - "-allowGET=(/v1\\.[0-9]+)?/(version|containers/json|containers/[a-zA-Z0-9][a-zA-Z0-9_.-]*/stats)"
+      - "-allowhealthcheck"
+      - "-watchdoginterval=300"
+      - "-stoponwatchdog"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "./healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    read_only: true
+    mem_limit: 64M
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

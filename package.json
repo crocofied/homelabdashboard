@@ -1,0 +1,36 @@
+{
+  "name": "homelab-zentrale",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Selbst gehostetes Dashboard für Proxmox und Docker",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "icons": "node scripts/build-icons.ts",
+    "build": "npm run icons && npm run typecheck && vite build",
+    "start": "node src/server/main.ts",
+    "demo": "npm run build && DEMO=1 DATA_DIR=./data node src/server/main.ts",
+    "dev": "DEMO=1 DATA_DIR=./data node --watch src/server/main.ts",
+    "dev:web": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'test/*.test.ts'",
+    "e2e": "node e2e/run.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@simplewebauthn/server": "^14.2.1",
+    "hono": "^5.0.8"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "^6.0.2",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "preact": "^11.3.0",
+    "simple-icons": "^16.42.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

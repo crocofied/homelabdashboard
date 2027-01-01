@@ -1,0 +1,6 @@
+# Zusatz für HTTPS mit "tailscale serve", nötig für Passkeys (siehe README, "HTTPS und Passkeys").
+# Öffnet das Dashboard zusätzlich auf 127.0.0.1, also nur für Programme auf diesem Gerät.
+services:
+  dashboard:
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
